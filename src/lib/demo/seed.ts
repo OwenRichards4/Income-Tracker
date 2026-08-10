@@ -64,6 +64,11 @@ const SHIFT_SEEDS: ShiftSeed[] = [
   { daysAgo: 4, hoursWorked: 4, tipsAmount: 64, role: "Barback", shiftType: "opening", notes: null },
   { daysAgo: 3, hoursWorked: 5.5, tipsAmount: 105, role: "Server", shiftType: null, notes: null },
   { daysAgo: 1, hoursWorked: 6, tipsAmount: 157, role: "Bartender", shiftType: "opening", notes: null },
+  // Always dated "today" — without this, the Week filter (and, on the 1st
+  // of a month, the Month filter) can land on a period that just started
+  // and show up completely empty, e.g. visiting on a Monday when the most
+  // recent seeded shift is "yesterday" (Sunday, last week).
+  { daysAgo: 0, hoursWorked: 5, tipsAmount: 128, role: "Bartender", shiftType: "opening", notes: null },
 ];
 
 export function buildDemoShifts(): Shift[] {
