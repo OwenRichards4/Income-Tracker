@@ -16,7 +16,7 @@ export function DemoHeader() {
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-            Demo — nothing saved
+            This is a demo — nothing is saved
           </span>
           <Link
             href="/demo/shifts/new"
@@ -37,7 +37,7 @@ export function DemoHeader() {
             href="/login"
             className="inline-flex cursor-pointer items-center rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
           >
-            Sign in for real
+            Sign In
           </Link>
         </div>
       </div>
