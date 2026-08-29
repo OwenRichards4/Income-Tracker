@@ -19,7 +19,6 @@ import {
   sumTipsByRole,
 } from "@/lib/dashboard";
 import { formatDateInputValue } from "@/lib/shift-entry";
-import { estimateTaxOwed } from "@/lib/tax/estimate";
 import { MetricCard } from "./metric-card";
 import { WeekdayBarChart } from "./weekday-bar-chart";
 import { TipsTrendChart } from "./tips-trend-chart";
@@ -101,22 +100,20 @@ export function Dashboard() {
   // Tips-only — feeds Effective rate and the tips charts/tables below,
   // which are deliberately about tip performance, not overall income.
   const totalTips = sumTips(shifts);
-  const tax = estimateTaxOwed({
-    totalTips,
-    ficaRate: taxSettings.ficaRate,
-    estimatedIncomeTaxRate: taxSettings.estimatedIncomeTaxRate,
-  });
 
-  // Paychecks add real, already-known numbers on top of the tip estimate:
-  // gross pay for the income total, net pay for take-home (no estimating
-  // needed there — the paycheck already says what actually landed), and
-  // whatever was withheld (gross − net) on top of the tip tax estimate. By
+  // No tax modeled on tips at all: a lot of service workers only ever have
+  // card tips reported (auto-flowed through their employer's POS/payroll),
+  // while cash tips typically aren't — so estimating tax against *every*
+  // logged tip overstates a liability that, in practice, often doesn't
+  // have a paper trail. Paychecks are the one number this app actually
+  // knows for certain: gross pay for the income total, net pay for
+  // take-home, and whatever was withheld (gross − net) for tax owed. By
   // construction, Total income == Take-home + Est. tax owed.
   const totalGrossWages = wageEntries.reduce((sum, w) => sum + w.grossPay, 0);
   const totalNetWages = wageEntries.reduce((sum, w) => sum + w.netPay, 0);
   const totalIncome = totalTips + totalGrossWages;
-  const takeHome = tax.takeHomeEstimate + totalNetWages;
-  const totalTaxBurden = tax.totalOwed + (totalGrossWages - totalNetWages);
+  const takeHome = totalTips + totalNetWages;
+  const totalTaxBurden = totalGrossWages - totalNetWages;
 
   const totalHours = shifts.reduce((sum, s) => sum + s.hoursWorked, 0);
   const effectiveRate = totalHours > 0 ? totalTips / totalHours : 0;
