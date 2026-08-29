@@ -121,22 +121,30 @@ export function Dashboard() {
   const totalHours = shifts.reduce((sum, s) => sum + s.hoursWorked, 0);
   const effectiveRate = totalHours > 0 ? totalTips / totalHours : 0;
 
-  let delta: { label: string; direction: "up" | "down" | "flat" } | undefined;
+  type Delta = { label: string; direction: "up" | "down" | "flat" };
+  function pctDelta(current: number, previous: number): Delta | undefined {
+    if (previous <= 0) return undefined;
+    const changePct = ((current - previous) / previous) * 100;
+    return {
+      direction: changePct > 0.5 ? "up" : changePct < -0.5 ? "down" : "flat",
+      label: `${changePct >= 0 ? "+" : ""}${changePct.toFixed(0)}% vs ${PERIOD_NOUN[period]}`,
+    };
+  }
+
+  let incomeDelta: Delta | undefined;
+  let effectiveRateDelta: Delta | undefined;
   const prevRange = getPreviousPeriodRange(period, viewDate, WEEK_START_DAY);
   if (prevRange) {
-    const prevTips = sumTips(filterShiftsByRange(allShifts, prevRange));
+    const prevShifts = filterShiftsByRange(allShifts, prevRange);
+    const prevTips = sumTips(prevShifts);
+    const prevHours = prevShifts.reduce((sum, s) => sum + s.hoursWorked, 0);
     const prevGrossWages = filterWageEntriesByRange(allWageEntries, prevRange).reduce(
       (sum, w) => sum + w.grossPay,
       0,
     );
-    const prevIncome = prevTips + prevGrossWages;
-    if (prevIncome > 0) {
-      const changePct = ((totalIncome - prevIncome) / prevIncome) * 100;
-      delta = {
-        direction: changePct > 0.5 ? "up" : changePct < -0.5 ? "down" : "flat",
-        label: `${changePct >= 0 ? "+" : ""}${changePct.toFixed(0)}% vs ${PERIOD_NOUN[period]}`,
-      };
-    }
+    incomeDelta = pctDelta(totalIncome, prevTips + prevGrossWages);
+    const prevEffectiveRate = prevHours > 0 ? prevTips / prevHours : 0;
+    effectiveRateDelta = pctDelta(effectiveRate, prevEffectiveRate);
   }
 
   const weekdayGroups = averageTipsByWeekdayAndShiftType(shifts, WEEK_START_DAY);
@@ -210,12 +218,13 @@ export function Dashboard() {
         <MetricCard
           label="Effective rate"
           value={totalHours > 0 ? `$${effectiveRate.toFixed(2)}/hr` : "—"}
+          delta={effectiveRateDelta}
         />
         <MetricCard
           label="Total income"
           value={`$${totalIncome.toFixed(2)}`}
           tone="positive"
-          delta={delta}
+          delta={incomeDelta}
         />
         <MetricCard
           label="Est. tax owed"
