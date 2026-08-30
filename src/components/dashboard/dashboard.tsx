@@ -251,7 +251,8 @@ export function Dashboard() {
         <div className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-sm font-medium text-foreground">Income breakdown</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Same total as the cards above, split out by how each part gets taxed.
+            How this period&apos;s income is taxed — cash tips are the only
+            part you have to report yourself.
           </p>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-lg bg-muted px-3 py-2.5">
@@ -273,11 +274,13 @@ export function Dashboard() {
               </p>
             </div>
             <div className="rounded-lg bg-muted px-3 py-2.5">
-              <p className="text-xs text-muted-foreground">Paycheck (W-2)</p>
+              <p className="text-xs text-muted-foreground">Paycheck (after tax)</p>
               <p className="mt-0.5 text-lg font-semibold text-foreground">
-                ${totalGrossWages.toFixed(2)}
+                ${totalNetWages.toFixed(2)}
               </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Already withheld</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                What actually landed in your account
+              </p>
             </div>
           </div>
         </div>
