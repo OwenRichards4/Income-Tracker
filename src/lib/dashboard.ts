@@ -200,6 +200,18 @@ export function sumTips(shifts: Shift[]): number {
   return shifts.reduce((total, s) => total + s.tipsAmount, 0);
 }
 
+// The cash-in-hand portion only — card tips (the rest of tipsAmount) route
+// through payroll instead and show up again later in a paycheck's gross
+// pay, so they're deliberately excluded here to avoid counting them twice.
+// A null cashTipsAmount means "all of it" (every shift logged before this
+// field existed, or any shift whose whole tip-out is cash).
+export function sumCashTips(shifts: Shift[]): number {
+  return shifts.reduce(
+    (total, s) => total + (s.cashTipsAmount ?? s.tipsAmount),
+    0,
+  );
+}
+
 export function sumHours(shifts: Shift[]): number {
   return shifts.reduce((total, s) => total + s.hoursWorked, 0);
 }

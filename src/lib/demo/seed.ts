@@ -27,6 +27,10 @@ interface ShiftSeed {
   daysAgo: number;
   hoursWorked: number;
   tipsAmount: number;
+  // Omitted (undefined) means "all cash," matching every older shift here —
+  // only the most recent few are seeded as "Mixed," to show off the
+  // cash/card split on realistic, still-fresh data.
+  cashTipsAmount?: number;
   role: string;
   shiftType: ShiftType | null;
   notes: string | null;
@@ -60,15 +64,17 @@ const SHIFT_SEEDS: ShiftSeed[] = [
   { daysAgo: 11, hoursWorked: 6, tipsAmount: 146, role: "Bartender", shiftType: "opening", notes: null },
   { daysAgo: 10, hoursWorked: 5, tipsAmount: 92, role: "Server", shiftType: null, notes: null },
   { daysAgo: 8, hoursWorked: 7, tipsAmount: 232, role: "Bartender", shiftType: "bd", notes: null },
-  { daysAgo: 6, hoursWorked: 6.5, tipsAmount: 188, role: "Bartender", shiftType: "closing", notes: null },
-  { daysAgo: 4, hoursWorked: 4, tipsAmount: 64, role: "Barback", shiftType: "opening", notes: null },
-  { daysAgo: 3, hoursWorked: 5.5, tipsAmount: 105, role: "Server", shiftType: null, notes: null },
-  { daysAgo: 1, hoursWorked: 6, tipsAmount: 157, role: "Bartender", shiftType: "opening", notes: null },
+  // New job, starting here — tips split between cash walked out with that
+  // night and card tips that route through payroll instead.
+  { daysAgo: 6, hoursWorked: 6.5, tipsAmount: 188, cashTipsAmount: 70, role: "Bartender", shiftType: "closing", notes: null },
+  { daysAgo: 4, hoursWorked: 4, tipsAmount: 64, cashTipsAmount: 25, role: "Barback", shiftType: "opening", notes: null },
+  { daysAgo: 3, hoursWorked: 5.5, tipsAmount: 105, cashTipsAmount: 40, role: "Server", shiftType: null, notes: null },
+  { daysAgo: 1, hoursWorked: 6, tipsAmount: 157, cashTipsAmount: 60, role: "Bartender", shiftType: "opening", notes: null },
   // Always dated "today" — without this, the Week filter (and, on the 1st
   // of a month, the Month filter) can land on a period that just started
   // and show up completely empty, e.g. visiting on a Monday when the most
   // recent seeded shift is "yesterday" (Sunday, last week).
-  { daysAgo: 0, hoursWorked: 5, tipsAmount: 128, role: "Bartender", shiftType: "opening", notes: null },
+  { daysAgo: 0, hoursWorked: 5, tipsAmount: 128, cashTipsAmount: 50, role: "Bartender", shiftType: "opening", notes: null },
 ];
 
 export function buildDemoShifts(): Shift[] {
@@ -77,6 +83,7 @@ export function buildDemoShifts(): Shift[] {
     date: daysAgo(seed.daysAgo),
     hoursWorked: seed.hoursWorked,
     tipsAmount: seed.tipsAmount,
+    cashTipsAmount: seed.cashTipsAmount ?? null,
     role: seed.role,
     shiftType: seed.shiftType,
     notes: seed.notes,

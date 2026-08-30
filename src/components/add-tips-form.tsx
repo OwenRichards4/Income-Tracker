@@ -53,9 +53,27 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
     setDate(formatDateInputValue(getDefaultShiftDate(new Date())));
   }, [initialShift]);
 
+  // "All cash" is the common case (and the only option every shift logged
+  // before this existed implicitly used) — "Mixed" is for a shift split
+  // between cash in hand and card tips that route through payroll instead,
+  // which need to be tracked separately since only the cash portion has no
+  // automatic tax withholding.
+  const [tipType, setTipType] = useState<"cash" | "mixed">(
+    initialShift?.cashTipsAmount != null ? "mixed" : "cash",
+  );
   const initialParts = initialShift ? decimalHoursToParts(initialShift.hoursWorked) : null;
   const [amount, setAmount] = useState(
-    initialShift ? String(initialShift.tipsAmount) : "",
+    initialShift && initialShift.cashTipsAmount == null
+      ? String(initialShift.tipsAmount)
+      : "",
+  );
+  const [cardAmount, setCardAmount] = useState(
+    initialShift?.cashTipsAmount != null
+      ? String(Math.round((initialShift.tipsAmount - initialShift.cashTipsAmount) * 100) / 100)
+      : "",
+  );
+  const [cashAmount, setCashAmount] = useState(
+    initialShift?.cashTipsAmount != null ? String(initialShift.cashTipsAmount) : "",
   );
   const [hours, setHours] = useState(initialParts ? String(initialParts.hours) : "");
   const [minutes, setMinutes] = useState(
@@ -80,10 +98,19 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
   }, [initialShift, roles]);
 
   const amountNum = Number(amount);
+  const cardNum = Number(cardAmount || 0);
+  const cashNum = Number(cashAmount || 0);
+  const mixedTotal = Math.round((cardNum + cashNum) * 100) / 100;
   const hoursNum = Number(hours || 0);
   const minutesNum = Number(minutes || 0);
 
-  const amountValid = amount !== "" && amountNum > 0;
+  const cashModeValid = amount !== "" && amountNum > 0;
+  const mixedModeValid =
+    cardAmount !== "" && cashAmount !== "" && cardNum >= 0 && cashNum >= 0 && mixedTotal > 0;
+  const amountValid = tipType === "cash" ? cashModeValid : mixedModeValid;
+  // The number that actually feeds the effective-rate preview and gets
+  // saved as tipsAmount — total tips regardless of which mode entered them.
+  const totalTipsAmount = tipType === "cash" ? amountNum : mixedTotal;
   const durationValid =
     (hoursNum > 0 || minutesNum > 0) &&
     hoursNum >= 0 &&
@@ -106,7 +133,8 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
     const payload = {
       date,
       hoursWorked: totalHours,
-      tipsAmount: Math.round(amountNum * 100) / 100,
+      tipsAmount: Math.round(totalTipsAmount * 100) / 100,
+      cashTipsAmount: tipType === "cash" ? null : Math.round(cashNum * 100) / 100,
       role: roles.find((r) => r.id === roleId)?.name ?? null,
       shiftType: shiftType || null,
       notes: notes.trim() === "" ? null : notes.trim(),
@@ -144,31 +172,116 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
   return (
     <form onSubmit={handleSubmit} className="mt-8 space-y-5">
       <div>
-        <label htmlFor="amount" className="text-sm font-medium">
-          Total tips
-          <RequiredMark />
-        </label>
-        <div className="relative mt-1.5">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-            $
-          </span>
-          <input
-            id="amount"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0"
-            placeholder="0.00"
-            value={amount}
-            onChange={(event) => setAmount(event.target.value)}
-            className={`${inputClass} pl-7`}
-            aria-required="true"
+        <span className="text-sm font-medium">Tip type</span>
+        <div className="mt-1.5">
+          <PillSelect
+            ariaLabel="Tip type"
+            options={[
+              { value: "cash", label: "All cash" },
+              { value: "mixed", label: "Mixed" },
+            ]}
+            value={tipType}
+            onChange={(value) => setTipType((value as "cash" | "mixed") ?? "cash")}
           />
         </div>
-        {attempted && !amountValid && (
-          <p className="mt-1 text-xs text-destructive">Enter an amount greater than $0.</p>
-        )}
       </div>
+
+      {tipType === "cash" ? (
+        <div>
+          <label htmlFor="amount" className="text-sm font-medium">
+            Total tips
+            <RequiredMark />
+          </label>
+          <div className="relative mt-1.5">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+              $
+            </span>
+            <input
+              id="amount"
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              min="0"
+              placeholder="0.00"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              className={`${inputClass} pl-7`}
+              aria-required="true"
+            />
+          </div>
+          {attempted && !amountValid && (
+            <p className="mt-1 text-xs text-destructive">Enter an amount greater than $0.</p>
+          )}
+        </div>
+      ) : (
+        <div>
+          <span className="text-sm font-medium">
+            Tips
+            <RequiredMark />
+          </span>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Card tips route through payroll — only cash has no automatic tax
+            withholding.
+          </p>
+          <div className="mt-1.5 flex gap-3">
+            <div className="flex-1">
+              <label htmlFor="card-amount" className="text-xs text-muted-foreground">
+                Card
+              </label>
+              <div className="relative mt-1">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                  $
+                </span>
+                <input
+                  id="card-amount"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={cardAmount}
+                  onChange={(event) => setCardAmount(event.target.value)}
+                  className={`${inputClass} pl-7`}
+                  aria-required="true"
+                />
+              </div>
+            </div>
+            <div className="flex-1">
+              <label htmlFor="cash-amount" className="text-xs text-muted-foreground">
+                Cash
+              </label>
+              <div className="relative mt-1">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                  $
+                </span>
+                <input
+                  id="cash-amount"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  placeholder="0.00"
+                  value={cashAmount}
+                  onChange={(event) => setCashAmount(event.target.value)}
+                  className={`${inputClass} pl-7`}
+                  aria-required="true"
+                />
+              </div>
+            </div>
+          </div>
+          {mixedTotal > 0 && (
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              Total tip: <span className="font-medium text-foreground">${mixedTotal.toFixed(2)}</span>
+            </p>
+          )}
+          {attempted && !amountValid && (
+            <p className="mt-1 text-xs text-destructive">
+              Enter a card and a cash amount ($0 or more, with at least one
+              greater than $0).
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="flex gap-4">
         <div className="w-[35%]">
@@ -301,7 +414,7 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
         <p className="text-sm text-muted-foreground">
           Effective rate:{" "}
           <span className="font-semibold text-foreground">
-            ${(amountNum / totalHours).toFixed(2)}/hr
+            ${(totalTipsAmount / totalHours).toFixed(2)}/hr
           </span>{" "}
           in tips over {totalHours} hour{totalHours === 1 ? "" : "s"}
         </p>

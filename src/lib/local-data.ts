@@ -27,6 +27,12 @@ export interface Shift {
   date: string;
   hoursWorked: number;
   tipsAmount: number;
+  // How much of tipsAmount was cash in hand, vs. card tips that route
+  // through payroll instead. Null means "all of it" — every shift logged
+  // before this field existed, plus any shift where the whole tip-out is
+  // cash (the common case, and the only option a shift's "All cash" tip
+  // type shows). Only set explicitly for a "Mixed" shift.
+  cashTipsAmount: number | null;
   role: string | null;
   shiftType: ShiftType | null;
   notes: string | null;

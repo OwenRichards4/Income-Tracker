@@ -14,11 +14,13 @@ import {
   filterShiftsByRange,
   filterWageEntriesByRange,
   sumTips,
+  sumCashTips,
   averageTipsByWeekdayAndShiftType,
   tipsPerHourTrend,
   sumTipsByRole,
 } from "@/lib/dashboard";
 import { formatDateInputValue } from "@/lib/shift-entry";
+import { estimateTaxOwed } from "@/lib/tax/estimate";
 import { MetricCard } from "./metric-card";
 import { WeekdayBarChart } from "./weekday-bar-chart";
 import { TipsTrendChart } from "./tips-trend-chart";
@@ -97,23 +99,32 @@ export function Dashboard() {
   // has happened yet, so there's no valid "next" period beyond the present.
   const nextDisabled = period === "all" || (range.end !== null && range.end >= todayISO);
 
-  // Tips-only — feeds Effective rate and the tips charts/tables below,
-  // which are deliberately about tip performance, not overall income.
+  // All tips (cash + card) — feeds Effective rate and the tips
+  // charts/tables below, which are deliberately about tip *performance*,
+  // not payout timing.
   const totalTips = sumTips(shifts);
+  // Cash in hand only. Card tips route through payroll instead and show up
+  // again later in a paycheck's gross pay, so they're excluded here to
+  // avoid counting them twice — cash is also the only portion with no
+  // automatic withholding, so it's the only part worth estimating tax on.
+  const totalCashTips = sumCashTips(shifts);
+  const tax = estimateTaxOwed({
+    totalTips: totalCashTips,
+    ficaRate: taxSettings.ficaRate,
+    estimatedIncomeTaxRate: taxSettings.estimatedIncomeTaxRate,
+  });
 
-  // No tax modeled on tips at all: a lot of service workers only ever have
-  // card tips reported (auto-flowed through their employer's POS/payroll),
-  // while cash tips typically aren't — so estimating tax against *every*
-  // logged tip overstates a liability that, in practice, often doesn't
-  // have a paper trail. Paychecks are the one number this app actually
-  // knows for certain: gross pay for the income total, net pay for
-  // take-home, and whatever was withheld (gross − net) for tax owed. By
-  // construction, Total income == Take-home + Est. tax owed.
+  // Paychecks add real, already-known numbers on top of the cash-tip
+  // estimate: gross pay for the income total, net pay for take-home (no
+  // estimating needed there — the paycheck already says what actually
+  // landed), and whatever was withheld (gross − net) on top of the cash-tip
+  // tax estimate. By construction, Total income == Take-home + Est. tax
+  // owed.
   const totalGrossWages = wageEntries.reduce((sum, w) => sum + w.grossPay, 0);
   const totalNetWages = wageEntries.reduce((sum, w) => sum + w.netPay, 0);
-  const totalIncome = totalTips + totalGrossWages;
-  const takeHome = totalTips + totalNetWages;
-  const totalTaxBurden = totalGrossWages - totalNetWages;
+  const totalIncome = totalCashTips + totalGrossWages;
+  const takeHome = tax.takeHomeEstimate + totalNetWages;
+  const totalTaxBurden = tax.totalOwed + (totalGrossWages - totalNetWages);
 
   const totalHours = shifts.reduce((sum, s) => sum + s.hoursWorked, 0);
   const effectiveRate = totalHours > 0 ? totalTips / totalHours : 0;
@@ -134,12 +145,13 @@ export function Dashboard() {
   if (prevRange) {
     const prevShifts = filterShiftsByRange(allShifts, prevRange);
     const prevTips = sumTips(prevShifts);
+    const prevCashTips = sumCashTips(prevShifts);
     const prevHours = prevShifts.reduce((sum, s) => sum + s.hoursWorked, 0);
     const prevGrossWages = filterWageEntriesByRange(allWageEntries, prevRange).reduce(
       (sum, w) => sum + w.grossPay,
       0,
     );
-    incomeDelta = pctDelta(totalIncome, prevTips + prevGrossWages);
+    incomeDelta = pctDelta(totalIncome, prevCashTips + prevGrossWages);
     const prevEffectiveRate = prevHours > 0 ? prevTips / prevHours : 0;
     effectiveRateDelta = pctDelta(effectiveRate, prevEffectiveRate);
   }

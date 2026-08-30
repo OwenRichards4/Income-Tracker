@@ -1,0 +1,1 @@
+ALTER TABLE "shifts" ADD COLUMN "cash_tips_amount" numeric(10, 2);

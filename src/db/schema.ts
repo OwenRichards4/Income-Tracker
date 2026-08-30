@@ -56,6 +56,14 @@ export const shifts = pgTable("shifts", {
   date: date("date").notNull(),
   hoursWorked: numeric("hours_worked", { precision: 5, scale: 2 }).notNull(),
   tipsAmount: numeric("tips_amount", { precision: 10, scale: 2 }).notNull(),
+  // Nullable — null means "all of tipsAmount is cash" (every shift logged
+  // before this field existed, plus any shift where the whole tip-out is
+  // cash going forward). Set only for a "mixed" shift, where some tips are
+  // walked out with in cash and the rest are card tips that route through
+  // payroll instead — the two get very different tax treatment (cash has
+  // no automatic withholding; card's will show up later in a paycheck's
+  // gross pay), so the app needs to know the split, not just the total.
+  cashTipsAmount: numeric("cash_tips_amount", { precision: 10, scale: 2 }),
   notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
