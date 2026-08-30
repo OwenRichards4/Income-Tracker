@@ -291,30 +291,6 @@ export function averageTipsByWeekdayAndShiftType(
   });
 }
 
-export interface RoleTotal {
-  role: string;
-  total: number;
-  count: number;
-}
-
-export function sumTipsByRole(shifts: Shift[]): RoleTotal[] {
-  const buckets = new Map<string, { total: number; count: number }>();
-  for (const shift of shifts) {
-    if (!shift.role) continue;
-    const bucket = buckets.get(shift.role) ?? { total: 0, count: 0 };
-    bucket.total += shift.tipsAmount;
-    bucket.count += 1;
-    buckets.set(shift.role, bucket);
-  }
-  return [...buckets.entries()]
-    .map(([role, { total, count }]) => ({
-      role,
-      total: Math.round(total * 100) / 100,
-      count,
-    }))
-    .sort((a, b) => b.total - a.total);
-}
-
 export interface TrendPoint {
   // Sort key — a day/week-start/month-start ISO date, whichever the bucket
   // granularity below is. Not shown in the UI.

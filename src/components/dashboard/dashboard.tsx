@@ -17,7 +17,6 @@ import {
   sumCashTips,
   averageTipsByWeekdayAndShiftType,
   tipsPerHourTrend,
-  sumTipsByRole,
 } from "@/lib/dashboard";
 import { formatDateInputValue } from "@/lib/shift-entry";
 import { estimateTaxOwed } from "@/lib/tax/estimate";
@@ -158,7 +157,6 @@ export function Dashboard() {
 
   const weekdayGroups = averageTipsByWeekdayAndShiftType(shifts, WEEK_START_DAY);
   const trend = tipsPerHourTrend(shifts, period, WEEK_START_DAY);
-  const roleTotals = sumTipsByRole(shifts);
 
   // Same three numbers already feeding the cards above, broken out on their
   // own — each has different tax treatment, which the combined totals don't
@@ -281,25 +279,6 @@ export function Dashboard() {
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">Already withheld</p>
             </div>
-          </div>
-        </div>
-      )}
-
-      {roleTotals.length > 0 && (
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h2 className="text-sm font-medium text-foreground">By role</h2>
-          <div className="mt-3 flex flex-wrap gap-3">
-            {roleTotals.map((r) => (
-              <div
-                key={r.role}
-                className="rounded-lg bg-muted px-3 py-2 text-sm"
-              >
-                <span className="font-medium text-foreground">{r.role}</span>{" "}
-                <span className="text-muted-foreground">
-                  · ${r.total.toFixed(2)} · {r.count} shift{r.count === 1 ? "" : "s"}
-                </span>
-              </div>
-            ))}
           </div>
         </div>
       )}
