@@ -14,6 +14,8 @@ const DEFAULT_FICA_RATE = 0.0765;
 export interface TaxSettings {
   estimatedIncomeTaxRate: number;
   ficaRate: number;
+  // Preselects the Add Tips form's per-shift "Tip type" toggle.
+  defaultMixedTips: boolean;
 }
 
 async function getCurrentUserId(): Promise<string | null> {
@@ -30,6 +32,7 @@ export async function getTaxSettings(): Promise<TaxSettings> {
     return {
       estimatedIncomeTaxRate: DEFAULT_ESTIMATED_INCOME_TAX_RATE,
       ficaRate: DEFAULT_FICA_RATE,
+      defaultMixedTips: false,
     };
   }
 
@@ -39,6 +42,7 @@ export async function getTaxSettings(): Promise<TaxSettings> {
       ? Number(row.estimatedIncomeTaxRate)
       : DEFAULT_ESTIMATED_INCOME_TAX_RATE,
     ficaRate: row ? Number(row.ficaRate) : DEFAULT_FICA_RATE,
+    defaultMixedTips: row?.defaultMixedTips ?? false,
   };
 }
 
@@ -60,5 +64,26 @@ export async function updateIncomeTaxRate(rate: number): Promise<TaxSettings> {
   return {
     estimatedIncomeTaxRate: Number(row.estimatedIncomeTaxRate),
     ficaRate: Number(row.ficaRate),
+    defaultMixedTips: row.defaultMixedTips,
+  };
+}
+
+export async function setDefaultMixedTips(value: boolean): Promise<TaxSettings> {
+  const userId = await getCurrentUserId();
+  if (!userId) throw new Error("Not signed in");
+
+  const [row] = await db
+    .insert(settings)
+    .values({ userId, defaultMixedTips: value })
+    .onConflictDoUpdate({
+      target: settings.userId,
+      set: { defaultMixedTips: value },
+    })
+    .returning();
+
+  return {
+    estimatedIncomeTaxRate: Number(row.estimatedIncomeTaxRate),
+    ficaRate: Number(row.ficaRate),
+    defaultMixedTips: row.defaultMixedTips,
   };
 }

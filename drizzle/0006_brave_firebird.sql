@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "default_mixed_tips" boolean DEFAULT false NOT NULL;

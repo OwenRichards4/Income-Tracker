@@ -109,6 +109,10 @@ export const settings = pgTable("settings", {
   ficaRate: numeric("fica_rate", { precision: 5, scale: 4 })
     .notNull()
     .default("0.0765"),
+  // Preselects the Add Tips form's per-shift "Tip type" toggle — for
+  // someone whose job pays out cash+card every single shift, defaulting to
+  // "All cash" and having to switch it every time is pure friction.
+  defaultMixedTips: boolean("default_mixed_tips").notNull().default(false),
   weekStartDay: smallint("week_start_day").notNull().default(1), // 0 = Sunday, 1 = Monday
   defaultView: text("default_view").notNull().default("month"),
 });

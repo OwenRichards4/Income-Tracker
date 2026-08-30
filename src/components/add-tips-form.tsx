@@ -16,6 +16,7 @@ import { RequiredMark } from "@/components/required-mark";
 import { PillSelect } from "@/components/pill-select";
 import { useRoles } from "@/lib/use-roles";
 import { useShifts } from "@/lib/use-shifts";
+import { useTaxSettings } from "@/lib/use-tax-settings";
 import { useHomeHref } from "@/lib/demo/context";
 import { SHIFT_TYPE_LABELS, type Shift, type ShiftType } from "@/lib/local-data";
 
@@ -38,6 +39,7 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
   const homeHref = useHomeHref();
   const { roles } = useRoles();
   const { addShift, updateShift, removeShift } = useShifts();
+  const { taxSettings } = useTaxSettings();
 
   // Left blank on first render (server and client agree), then filled in an
   // effect using the browser's local clock — avoids a hydration mismatch
@@ -61,6 +63,14 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
   const [tipType, setTipType] = useState<"cash" | "mixed">(
     initialShift?.cashTipsAmount != null ? "mixed" : "cash",
   );
+  // Applies the saved "Default tip type" (Settings > Tax estimate) to a new
+  // shift once it loads — skipped when editing, where the toggle above
+  // already derived the right value from the shift itself.
+  useEffect(() => {
+    if (initialShift || !taxSettings) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTipType(taxSettings.defaultMixedTips ? "mixed" : "cash");
+  }, [initialShift, taxSettings]);
   const initialParts = initialShift ? decimalHoursToParts(initialShift.hoursWorked) : null;
   const [amount, setAmount] = useState(
     initialShift && initialShift.cashTipsAmount == null

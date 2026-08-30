@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import { useTaxSettings } from "@/lib/use-tax-settings";
 import { inputClass } from "@/lib/form-styles";
+import { PillSelect } from "@/components/pill-select";
 
 export function TaxSettingsManager() {
-  const { taxSettings, loaded, setIncomeTaxRate } = useTaxSettings();
+  const { taxSettings, loaded, setIncomeTaxRate, setDefaultMixedTips } = useTaxSettings();
   const [rate, setRate] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [savingTipType, setSavingTipType] = useState(false);
 
   // Populate the input once the real value loads, without clobbering
   // whatever the user's actively typing.
@@ -36,6 +38,18 @@ export function TaxSettingsManager() {
       setError(err instanceof Error ? err.message : "Couldn't save — try again.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleTipTypeChange(value: string | null) {
+    const mixed = value === "mixed";
+    setSavingTipType(true);
+    try {
+      await setDefaultMixedTips(mixed);
+    } catch (err) {
+      console.error("Failed to save default tip type:", err);
+    } finally {
+      setSavingTipType(false);
     }
   }
 
@@ -90,6 +104,30 @@ export function TaxSettingsManager() {
           <p className="mt-1.5 text-xs text-muted-foreground">Saved.</p>
         )}
       </form>
+
+      <div>
+        <p className="text-sm font-medium">Default tip type</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Preselects the Add Tips form&apos;s tip type for a new shift — switch
+          it per shift there any time. &quot;Mixed&quot; is for jobs where
+          card tips route through payroll and only cash is handed to you
+          directly.
+        </p>
+        <div className="mt-2">
+          <PillSelect
+            ariaLabel="Default tip type"
+            options={[
+              { value: "cash", label: "All cash" },
+              { value: "mixed", label: "Mixed" },
+            ]}
+            value={taxSettings.defaultMixedTips ? "mixed" : "cash"}
+            onChange={handleTipTypeChange}
+          />
+        </div>
+        {savingTipType && (
+          <p className="mt-1.5 text-xs text-muted-foreground">Saving…</p>
+        )}
+      </div>
 
       <div>
         <p className="text-sm font-medium">FICA rate</p>

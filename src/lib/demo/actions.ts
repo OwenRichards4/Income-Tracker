@@ -68,3 +68,7 @@ export async function demoGetTaxSettings(): Promise<TaxSettings> {
 export async function demoUpdateIncomeTaxRate(rate: number): Promise<TaxSettings> {
   return { ...DEMO_TAX_SETTINGS, estimatedIncomeTaxRate: rate };
 }
+
+export async function demoSetDefaultMixedTips(value: boolean): Promise<TaxSettings> {
+  return { ...DEMO_TAX_SETTINGS, defaultMixedTips: value };
+}

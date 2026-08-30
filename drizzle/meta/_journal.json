@@ -43,6 +43,13 @@
       "when": 1788071711461,
       "tag": "0005_glossy_lilandra",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1788072453428,
+      "tag": "0006_brave_firebird",
+      "breakpoints": true
     }
   ]
 }

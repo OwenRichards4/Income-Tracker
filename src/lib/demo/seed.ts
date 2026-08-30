@@ -15,6 +15,7 @@ export const DEMO_ROLES: Role[] = [
 export const DEMO_TAX_SETTINGS: TaxSettings = {
   estimatedIncomeTaxRate: 0.12,
   ficaRate: 0.0765,
+  defaultMixedTips: false,
 };
 
 function daysAgo(n: number): string {
