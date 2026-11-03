@@ -34,9 +34,21 @@ export function RecentPaychecksTable({ wageEntries }: RecentPaychecksTableProps)
           render: (w) => `${formatDisplayDate(w.periodStart)} – ${formatDisplayDate(w.periodEnd)}`,
         },
         {
-          header: "Total earned",
+          header: "Gross pay",
           align: "right",
-          render: (w) => `$${w.netPay.toFixed(2)}`,
+          render: (w) => `$${w.grossPay.toFixed(2)}`,
+        },
+        {
+          header: "Federal tax",
+          align: "right",
+          // Optional on the paycheck form — a dash means not entered yet,
+          // not $0 withheld.
+          render: (w) =>
+            w.federalWithheld == null ? (
+              <span className="text-muted-foreground">—</span>
+            ) : (
+              `$${w.federalWithheld.toFixed(2)}`
+            ),
         },
         {
           header: "Total taxed",
@@ -44,9 +56,9 @@ export function RecentPaychecksTable({ wageEntries }: RecentPaychecksTableProps)
           render: (w) => `$${(w.grossPay - w.netPay).toFixed(2)}`,
         },
         {
-          header: "Gross pay",
+          header: "Total earned",
           align: "right",
-          render: (w) => `$${w.grossPay.toFixed(2)}`,
+          render: (w) => `$${w.netPay.toFixed(2)}`,
         },
       ]}
     />
