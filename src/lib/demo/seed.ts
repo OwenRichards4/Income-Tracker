@@ -13,9 +13,10 @@ export const DEMO_ROLES: Role[] = [
 ];
 
 export const DEMO_TAX_SETTINGS: TaxSettings = {
-  estimatedIncomeTaxRate: 0.12,
-  ficaRate: 0.0765,
+  filingStatus: "single",
+  claimedAsDependent: false,
   defaultMixedTips: false,
+  defaultCashTipsReported: false,
 };
 
 function daysAgo(n: number): string {
@@ -85,6 +86,9 @@ export function buildDemoShifts(): Shift[] {
     hoursWorked: seed.hoursWorked,
     tipsAmount: seed.tipsAmount,
     cashTipsAmount: seed.cashTipsAmount ?? null,
+    // The "new job" (mixed-tip) shifts declare cash tips to the employer;
+    // the older all-cash ones don't — shows both cases on the Taxes page.
+    cashTipsReported: seed.cashTipsAmount !== undefined,
     role: seed.role,
     shiftType: seed.shiftType,
     notes: seed.notes,
@@ -104,6 +108,8 @@ export function buildDemoWageEntries(): WageEntry[] {
       periodEnd: daysAgo(35),
       grossPay: 365,
       netPay: 293,
+      payDate: daysAgo(30),
+      federalWithheld: 22.4,
       notes: null,
       discrepancyDismissed: false,
     },
@@ -113,6 +119,8 @@ export function buildDemoWageEntries(): WageEntry[] {
       periodEnd: daysAgo(21),
       grossPay: 358,
       netPay: 288,
+      payDate: daysAgo(16),
+      federalWithheld: 21.75,
       notes: null,
       discrepancyDismissed: false,
     },
@@ -124,6 +132,8 @@ export function buildDemoWageEntries(): WageEntry[] {
       periodEnd: daysAgo(7),
       grossPay: 290,
       netPay: 233,
+      payDate: daysAgo(2),
+      federalWithheld: 16.1,
       notes: "Direct deposit looked short this period",
       discrepancyDismissed: false,
     },

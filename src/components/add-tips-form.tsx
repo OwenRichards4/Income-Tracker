@@ -66,10 +66,14 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
   // Applies the saved "Default tip type" (Settings > Tax estimate) to a new
   // shift once it loads — skipped when editing, where the toggle above
   // already derived the right value from the shift itself.
+  // Whether this shift's cash was declared to the employer — varies by job,
+  // so it's per shift, preselected from Settings for new ones.
+  const [cashReported, setCashReported] = useState(initialShift?.cashTipsReported ?? false);
   useEffect(() => {
     if (initialShift || !taxSettings) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTipType(taxSettings.defaultMixedTips ? "mixed" : "cash");
+    setCashReported(taxSettings.defaultCashTipsReported);
   }, [initialShift, taxSettings]);
   const initialParts = initialShift ? decimalHoursToParts(initialShift.hoursWorked) : null;
   const [amount, setAmount] = useState(
@@ -121,6 +125,7 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
   // The number that actually feeds the effective-rate preview and gets
   // saved as tipsAmount — total tips regardless of which mode entered them.
   const totalTipsAmount = tipType === "cash" ? amountNum : mixedTotal;
+  const hasCash = tipType === "cash" ? amountNum > 0 : cashNum > 0;
   const durationValid =
     (hoursNum > 0 || minutesNum > 0) &&
     hoursNum >= 0 &&
@@ -145,6 +150,7 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
       hoursWorked: totalHours,
       tipsAmount: Math.round(totalTipsAmount * 100) / 100,
       cashTipsAmount: tipType === "cash" ? null : Math.round(cashNum * 100) / 100,
+      cashTipsReported: cashReported,
       role: roles.find((r) => r.id === roleId)?.name ?? null,
       shiftType: shiftType || null,
       notes: notes.trim() === "" ? null : notes.trim(),
@@ -290,6 +296,27 @@ export function AddTipsForm({ initialShift }: AddTipsFormProps) {
               greater than $0).
             </p>
           )}
+        </div>
+      )}
+
+      {hasCash && (
+        <div>
+          <span className="text-sm font-medium">Cash tips reported to employer?</span>
+          <p className="mt-1 text-xs text-muted-foreground">
+            If yes, Social Security and Medicare come out of your paycheck. If
+            not, you&apos;ll owe them when you file — the Taxes page adds it.
+          </p>
+          <div className="mt-1.5">
+            <PillSelect
+              ariaLabel="Cash tips reported to employer"
+              options={[
+                { value: "yes", label: "Yes" },
+                { value: "no", label: "No" },
+              ]}
+              value={cashReported ? "yes" : "no"}
+              onChange={(value) => value && setCashReported(value === "yes")}
+            />
+          </div>
         </div>
       )}
 

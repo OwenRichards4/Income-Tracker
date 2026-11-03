@@ -50,6 +50,13 @@
       "when": 1788072453428,
       "tag": "0006_brave_firebird",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793735709876,
+      "tag": "0007_milky_stranger",
+      "breakpoints": true
     }
   ]
 }

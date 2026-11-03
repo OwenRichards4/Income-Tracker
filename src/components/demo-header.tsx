@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Landmark, Plus } from "lucide-react";
 import { PayrollWarning } from "@/components/payroll-warning";
 
 // Same shape as SiteHeader, but never touches Supabase — everything here is
@@ -33,6 +33,13 @@ export function DemoHeader() {
             Add Paycheck
           </Link>
           <PayrollWarning />
+          <Link
+            href="/demo/taxes"
+            aria-label="Taxes"
+            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Landmark className="size-5" />
+          </Link>
           <Link
             href="/login"
             className="inline-flex cursor-pointer items-center rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"

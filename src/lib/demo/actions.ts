@@ -10,7 +10,7 @@ import type { Shift, WageEntry } from "@/lib/local-data";
 import type { ShiftInput } from "@/app/(app)/shifts/actions";
 import type { WageEntryInput } from "@/app/(app)/paychecks/actions";
 import type { Role } from "@/lib/use-roles";
-import type { TaxSettings } from "@/app/(app)/settings/tax-actions";
+import type { TaxSettings, TaxSettingsPatch } from "@/app/(app)/settings/tax-actions";
 import { buildDemoShifts, buildDemoWageEntries, DEMO_ROLES, DEMO_TAX_SETTINGS } from "./seed";
 
 function newId(prefix: string): string {
@@ -62,13 +62,14 @@ export const demoRoleActions: RemoteListActions<Role, RoleInput> = {
 };
 
 export async function demoGetTaxSettings(): Promise<TaxSettings> {
-  return DEMO_TAX_SETTINGS;
+  return demoTaxSettings;
 }
 
-export async function demoUpdateIncomeTaxRate(rate: number): Promise<TaxSettings> {
-  return { ...DEMO_TAX_SETTINGS, estimatedIncomeTaxRate: rate };
-}
+// Kept across calls within the session so successive changes stack (and
+// the Taxes page sees them), same as the real settings row.
+let demoTaxSettings: TaxSettings = DEMO_TAX_SETTINGS;
 
-export async function demoSetDefaultMixedTips(value: boolean): Promise<TaxSettings> {
-  return { ...DEMO_TAX_SETTINGS, defaultMixedTips: value };
+export async function demoUpdateTaxSettings(patch: TaxSettingsPatch): Promise<TaxSettings> {
+  demoTaxSettings = { ...demoTaxSettings, ...patch };
+  return demoTaxSettings;
 }

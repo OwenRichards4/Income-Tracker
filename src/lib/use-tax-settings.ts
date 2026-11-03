@@ -3,16 +3,12 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
   getTaxSettings,
-  updateIncomeTaxRate,
-  setDefaultMixedTips as setDefaultMixedTipsAction,
+  updateTaxSettings as updateTaxSettingsAction,
   type TaxSettings,
+  type TaxSettingsPatch,
 } from "@/app/(app)/settings/tax-actions";
 import { useIsDemoMode } from "./demo/context";
-import {
-  demoGetTaxSettings,
-  demoUpdateIncomeTaxRate,
-  demoSetDefaultMixedTips,
-} from "./demo/actions";
+import { demoGetTaxSettings, demoUpdateTaxSettings } from "./demo/actions";
 
 type Listener = () => void;
 
@@ -47,8 +43,7 @@ export function useTaxSettings() {
   const isDemo = useIsDemoMode();
   const key = isDemo ? "demo" : "real";
   const fetchSettings = isDemo ? demoGetTaxSettings : getTaxSettings;
-  const updateRate = isDemo ? demoUpdateIncomeTaxRate : updateIncomeTaxRate;
-  const updateDefaultMixedTips = isDemo ? demoSetDefaultMixedTips : setDefaultMixedTipsAction;
+  const update = isDemo ? demoUpdateTaxSettings : updateTaxSettingsAction;
 
   useEffect(() => {
     const store = getStore(key);
@@ -91,9 +86,9 @@ export function useTaxSettings() {
     () => false,
   );
 
-  const setIncomeTaxRate = useCallback(
-    async (rate: number) => {
-      const updated = await updateRate(rate);
+  const updateTaxSettings = useCallback(
+    async (patch: TaxSettingsPatch) => {
+      const updated = await update(patch);
       const store = getStore(key);
       store.value = updated;
       notify(store);
@@ -103,17 +98,5 @@ export function useTaxSettings() {
     [key],
   );
 
-  const setDefaultMixedTips = useCallback(
-    async (value: boolean) => {
-      const updated = await updateDefaultMixedTips(value);
-      const store = getStore(key);
-      store.value = updated;
-      notify(store);
-      return updated;
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key],
-  );
-
-  return { taxSettings, loaded, setIncomeTaxRate, setDefaultMixedTips };
+  return { taxSettings, loaded, updateTaxSettings };
 }

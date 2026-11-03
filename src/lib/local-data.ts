@@ -33,6 +33,9 @@ export interface Shift {
   // cash (the common case, and the only option a shift's "All cash" tip
   // type shows). Only set explicitly for a "Mixed" shift.
   cashTipsAmount: number | null;
+  // Whether the cash portion was declared to the employer — see
+  // cashTipsReported in src/db/schema.ts.
+  cashTipsReported: boolean;
   role: string | null;
   shiftType: ShiftType | null;
   notes: string | null;
@@ -49,6 +52,11 @@ export interface WageEntry {
   periodEnd: string;
   grossPay: number;
   netPay: number;
+  // When the check was paid (decides its tax year). Null for paychecks
+  // logged before this existed — falls back to periodEnd.
+  payDate: string | null;
+  // Federal income tax withheld on this check; null = not entered.
+  federalWithheld: number | null;
   notes: string | null;
   // When this row was logged — unlike Shift.createdAt, this does NOT drive
   // "recent paychecks" ordering (that's periodEnd, see

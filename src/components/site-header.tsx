@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Settings } from "lucide-react";
+import { Landmark, Plus, Settings } from "lucide-react";
 import { PayrollWarning } from "@/components/payroll-warning";
 import { ShareQrButton } from "@/components/share-qr-button";
 import { createClient } from "@/lib/supabase/server";
@@ -42,6 +42,13 @@ export async function SiteHeader() {
             <div className="flex items-center gap-1">
               <PayrollWarning />
               <ShareQrButton />
+              <Link
+                href="/taxes"
+                aria-label="Taxes"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Landmark className="size-5" />
+              </Link>
               <Link
                 href="/settings"
                 aria-label="Settings"

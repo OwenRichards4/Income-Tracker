@@ -33,6 +33,7 @@ function toShift(row: {
   hoursWorked: string;
   tipsAmount: string;
   cashTipsAmount: string | null;
+  cashTipsReported: boolean;
   notes: string | null;
   createdAt: Date;
   shiftType: ShiftType | null;
@@ -44,6 +45,7 @@ function toShift(row: {
     hoursWorked: Number(row.hoursWorked),
     tipsAmount: Number(row.tipsAmount),
     cashTipsAmount: row.cashTipsAmount === null ? null : Number(row.cashTipsAmount),
+    cashTipsReported: row.cashTipsReported,
     role: row.roleName,
     shiftType: row.shiftType,
     notes: row.notes,
@@ -63,6 +65,7 @@ export async function getShifts(): Promise<Shift[]> {
         hoursWorked: shifts.hoursWorked,
         tipsAmount: shifts.tipsAmount,
         cashTipsAmount: shifts.cashTipsAmount,
+        cashTipsReported: shifts.cashTipsReported,
         notes: shifts.notes,
         createdAt: shifts.createdAt,
         shiftType: shifts.shiftType,
@@ -81,6 +84,7 @@ export interface ShiftInput {
   hoursWorked: number;
   tipsAmount: number;
   cashTipsAmount: number | null;
+  cashTipsReported: boolean;
   role: string | null;
   shiftType: ShiftType | null;
   notes: string | null;
@@ -101,6 +105,7 @@ export async function createShift(input: ShiftInput): Promise<Shift> {
       hoursWorked: String(input.hoursWorked),
       tipsAmount: String(input.tipsAmount),
       cashTipsAmount: input.cashTipsAmount === null ? null : String(input.cashTipsAmount),
+      cashTipsReported: input.cashTipsReported,
       notes: input.notes,
     })
     .returning();
@@ -120,6 +125,7 @@ export async function updateShift(id: string, input: ShiftInput): Promise<Shift>
       hoursWorked: String(input.hoursWorked),
       tipsAmount: String(input.tipsAmount),
       cashTipsAmount: input.cashTipsAmount === null ? null : String(input.cashTipsAmount),
+      cashTipsReported: input.cashTipsReported,
       notes: input.notes,
       roleId,
       shiftType: input.shiftType,

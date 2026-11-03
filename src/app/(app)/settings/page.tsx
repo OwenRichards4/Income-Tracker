@@ -50,10 +50,13 @@ export default async function SettingsPage() {
       </section>
 
       <section className="mt-6 rounded-xl border border-border bg-card p-6">
-        <h2 className="text-lg font-medium">Tax estimate</h2>
+        <h2 className="text-lg font-medium">Taxes</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Flat-rate estimate, not full bracket modeling — good enough for
-          planning ahead, not a substitute for a real tax filing.
+          Used by the{" "}
+          <Link href="/taxes" className="text-accent hover:underline">
+            Taxes page
+          </Link>{" "}
+          to estimate your federal refund, and to prefill new shifts.
         </p>
         <div className="mt-4">
           <TaxSettingsManager />

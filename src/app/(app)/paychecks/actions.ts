@@ -20,6 +20,8 @@ function toWageEntry(row: {
   periodEnd: string;
   grossPay: string;
   netPay: string;
+  payDate: string | null;
+  federalWithheld: string | null;
   notes: string | null;
   createdAt: Date;
   discrepancyDismissed: boolean;
@@ -30,6 +32,8 @@ function toWageEntry(row: {
     periodEnd: row.periodEnd,
     grossPay: Number(row.grossPay),
     netPay: Number(row.netPay),
+    payDate: row.payDate,
+    federalWithheld: row.federalWithheld === null ? null : Number(row.federalWithheld),
     notes: row.notes,
     createdAt: row.createdAt.toISOString(),
     discrepancyDismissed: row.discrepancyDismissed,
@@ -51,6 +55,8 @@ export interface WageEntryInput {
   periodEnd: string;
   grossPay: number;
   netPay: number;
+  payDate: string | null;
+  federalWithheld: number | null;
   notes: string | null;
 }
 
@@ -66,6 +72,8 @@ export async function createWageEntry(input: WageEntryInput): Promise<WageEntry>
       periodEnd: input.periodEnd,
       grossPay: String(input.grossPay),
       netPay: String(input.netPay),
+      payDate: input.payDate,
+      federalWithheld: input.federalWithheld === null ? null : String(input.federalWithheld),
       notes: input.notes,
     })
     .returning();
@@ -84,6 +92,8 @@ export async function updateWageEntry(id: string, input: WageEntryInput): Promis
       periodEnd: input.periodEnd,
       grossPay: String(input.grossPay),
       netPay: String(input.netPay),
+      payDate: input.payDate,
+      federalWithheld: input.federalWithheld === null ? null : String(input.federalWithheld),
       notes: input.notes,
     })
     .where(and(eq(wageEntries.id, id), eq(wageEntries.userId, userId)))

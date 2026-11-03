@@ -64,6 +64,11 @@ export const shifts = pgTable("shifts", {
   // no automatic withholding; card's will show up later in a paycheck's
   // gross pay), so the app needs to know the split, not just the total.
   cashTipsAmount: numeric("cash_tips_amount", { precision: 10, scale: 2 }),
+  // Whether this shift's cash tips were declared to the employer (so payroll
+  // already withheld Social Security/Medicare on them). Unreported cash tips
+  // owe that 7.65% at filing time via Form 4137 — the Taxes page adds it.
+  // Varies by job, hence per shift (preselected from settings).
+  cashTipsReported: boolean("cash_tips_reported").notNull().default(false),
   notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -79,6 +84,13 @@ export const wageEntries = pgTable("wage_entries", {
   periodEnd: date("period_end").notNull(),
   grossPay: numeric("gross_pay", { precision: 10, scale: 2 }).notNull(),
   netPay: numeric("net_pay", { precision: 10, scale: 2 }).notNull(),
+  // The date the check was actually paid — what the IRS uses to decide
+  // which tax year a paycheck belongs to. Nullable for paychecks logged
+  // before this existed; those fall back to periodEnd.
+  payDate: date("pay_date"),
+  // Federal income tax withheld on this check (one line of the pay stub,
+  // part of gross − net). Optional; feeds the Taxes page's refund estimate.
+  federalWithheld: numeric("federal_withheld", { precision: 10, scale: 2 }),
   notes: text("notes"),
   // Set once a user dismisses this entry's payroll-discrepancy warning (see
   // src/lib/payroll-discrepancy.ts) — suppresses it permanently rather than
@@ -96,8 +108,15 @@ export const settings = pgTable("settings", {
     .references(() => authUsers.id, { onDelete: "cascade" }),
   name: text("name"),
   state: text("state"),
+  // One of src/lib/tax/federal.ts's FilingStatus values; null = not set yet.
   filingStatus: text("filing_status"),
-  // Editable estimate; default reflects a typical marginal federal rate.
+  // Someone else can claim this user as a dependent — caps their standard
+  // deduction (see src/lib/tax/federal.ts).
+  claimedAsDependent: boolean("claimed_as_dependent").notNull().default(false),
+  // Preselects the Add Tips form's per-shift "reported to employer" choice.
+  defaultCashTipsReported: boolean("default_cash_tips_reported").notNull().default(false),
+  // No longer used by the app (replaced by bracket math on the Taxes page);
+  // kept so existing rows don't need a destructive migration.
   estimatedIncomeTaxRate: numeric("estimated_income_tax_rate", {
     precision: 5,
     scale: 4,
