@@ -2,6 +2,8 @@
 
 Shift and income logging PWA with tax-estimate tooling. See `bartender-tracker-project-brief.md` for product context.
 
+**Live app:** https://income-tracker-or.vercel.app/ (demo, no sign-in: https://income-tracker-or.vercel.app/demo)
+
 ## Stack
 
 - Next.js (App Router) + TypeScript + Tailwind CSS
