@@ -4,6 +4,8 @@ interface MetricCardProps {
   // Recolors the headline value itself — for cards whose number is inherently
   // good news (income) or a cost (tax owed), not just a neutral stat.
   tone?: "positive" | "negative";
+  // Small explainer under the value — what the number is built from.
+  hint?: string;
   delta?: {
     label: string;
     direction: "up" | "down" | "flat";
@@ -30,7 +32,7 @@ const TONE_CLASS: Record<"positive" | "negative", string> = {
 // dips vs. last period. (`tone` above is a separate, deliberate exception
 // for cards where the value itself — not a change over time — is inherently
 // good/bad news.)
-export function MetricCard({ label, value, tone, delta }: MetricCardProps) {
+export function MetricCard({ label, value, tone, hint, delta }: MetricCardProps) {
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <p className="text-sm text-muted-foreground">{label}</p>
@@ -39,6 +41,7 @@ export function MetricCard({ label, value, tone, delta }: MetricCardProps) {
       >
         {value}
       </p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
       {delta && (
         <p
           className={`mt-1 text-xs font-medium ${

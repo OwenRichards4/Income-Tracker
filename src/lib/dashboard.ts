@@ -212,6 +212,26 @@ export function sumCashTips(shifts: Shift[]): number {
   );
 }
 
+// The rest of tipsAmount once cash is taken out — tips that route through
+// payroll and land on a paycheck. Zero for any all-cash shift.
+export function sumCardTips(shifts: Shift[]): number {
+  return sumTips(shifts) - sumCashTips(shifts);
+}
+
+// Estimated hourly wages: each shift's hours × its role's base rate from
+// Settings. Shifts with no role, or a role that's since been deleted, add
+// nothing — there's no rate to multiply by.
+export function sumHourlyWages(
+  shifts: Shift[],
+  roles: { name: string; baseHourlyRate: number }[],
+): number {
+  const rateByRole = new Map(roles.map((r) => [r.name, r.baseHourlyRate]));
+  return shifts.reduce((total, s) => {
+    const rate = s.role ? rateByRole.get(s.role) : undefined;
+    return rate === undefined ? total : total + s.hoursWorked * rate;
+  }, 0);
+}
+
 export function sumHours(shifts: Shift[]): number {
   return shifts.reduce((total, s) => total + s.hoursWorked, 0);
 }

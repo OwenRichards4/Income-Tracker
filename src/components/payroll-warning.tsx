@@ -94,8 +94,12 @@ export function PayrollWarning() {
                       {formatShortDate(d.periodStart)} – {formatShortDate(d.periodEnd)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Expected ~${d.expectedGross.toFixed(2)} from hours, got $
+                      Expected ~${d.expectedGross.toFixed(2)}, got $
                       {d.actualGross.toFixed(2)} ({d.percentDiff}% off)
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      ${d.expectedWages.toFixed(2)} hourly + $
+                      {d.expectedCardTips.toFixed(2)} card tips
                     </p>
                   </button>
                   <button

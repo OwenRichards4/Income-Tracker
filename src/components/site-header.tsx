@@ -17,23 +17,29 @@ export async function SiteHeader() {
           Finance Tracker
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {user && (
-            <>
+        {user && (
+          <>
+            {/* On phones, the two Add buttons get their own full-width row
+                below the title, so the icon buttons (which grow by one when
+                the payroll warning appears) never wrap Settings onto a line
+                of its own. From sm up, everything shares one row. */}
+            <div className="order-last flex w-full gap-2 sm:order-none sm:ml-auto sm:w-auto">
               <Link
                 href="/shifts/new"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 sm:flex-none"
               >
                 <Plus className="size-4" />
                 Add Tips
               </Link>
               <Link
                 href="/paychecks/new"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted sm:flex-none"
               >
                 <Plus className="size-4" />
                 Add Paycheck
               </Link>
+            </div>
+            <div className="flex items-center gap-1">
               <PayrollWarning />
               <ShareQrButton />
               <Link
@@ -43,17 +49,17 @@ export async function SiteHeader() {
               >
                 <Settings className="size-5" />
               </Link>
-            </>
-          )}
-          {!user && (
-            <Link
-              href="/login"
-              className="inline-flex cursor-pointer items-center rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-            >
-              Sign in
-            </Link>
-          )}
-        </div>
+            </div>
+          </>
+        )}
+        {!user && (
+          <Link
+            href="/login"
+            className="inline-flex cursor-pointer items-center rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+          >
+            Sign in
+          </Link>
+        )}
       </div>
     </header>
   );

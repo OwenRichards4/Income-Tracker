@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useShifts } from "@/lib/use-shifts";
 import { useWageEntries } from "@/lib/use-wage-entries";
-import { useTaxSettings } from "@/lib/use-tax-settings";
+import { useRoles } from "@/lib/use-roles";
 import {
   type Period,
   getPeriodRange,
@@ -15,11 +15,12 @@ import {
   filterWageEntriesByRange,
   sumTips,
   sumCashTips,
+  sumCardTips,
+  sumHourlyWages,
   averageTipsByWeekdayAndShiftType,
   tipsPerHourTrend,
 } from "@/lib/dashboard";
 import { formatDateInputValue } from "@/lib/shift-entry";
-import { estimateTaxOwed } from "@/lib/tax/estimate";
 import { MetricCard } from "./metric-card";
 import { WeekdayBarChart } from "./weekday-bar-chart";
 import { TipsTrendChart } from "./tips-trend-chart";
@@ -80,9 +81,9 @@ export function Dashboard() {
 
   const { shifts: allShifts, loaded: shiftsLoaded } = useShifts();
   const { wageEntries: allWageEntries, loaded: wageEntriesLoaded } = useWageEntries();
-  const { taxSettings, loaded: taxSettingsLoaded } = useTaxSettings();
+  const { roles, loaded: rolesLoaded } = useRoles();
 
-  if (!todayISO || !shiftsLoaded || !wageEntriesLoaded || !taxSettingsLoaded || !taxSettings) {
+  if (!todayISO || !shiftsLoaded || !wageEntriesLoaded || !rolesLoaded) {
     return (
       <div className="mt-6 h-[420px] animate-pulse rounded-xl border border-border bg-card" />
     );
@@ -104,26 +105,20 @@ export function Dashboard() {
   const totalTips = sumTips(shifts);
   // Cash in hand only. Card tips route through payroll instead and show up
   // again later in a paycheck's gross pay, so they're excluded here to
-  // avoid counting them twice — cash is also the only portion with no
-  // automatic withholding, so it's the only part worth estimating tax on.
+  // avoid counting them twice.
   const totalCashTips = sumCashTips(shifts);
-  const tax = estimateTaxOwed({
-    totalTips: totalCashTips,
-    ficaRate: taxSettings.ficaRate,
-    estimatedIncomeTaxRate: taxSettings.estimatedIncomeTaxRate,
-  });
 
-  // Paychecks add real, already-known numbers on top of the cash-tip
-  // estimate: gross pay for the income total, net pay for take-home (no
-  // estimating needed there — the paycheck already says what actually
-  // landed), and whatever was withheld (gross − net) on top of the cash-tip
-  // tax estimate. By construction, Total income == Take-home + Est. tax
-  // owed.
+  // Paychecks are real, already-known numbers: gross pay for the income
+  // total, and gross − net for tax — exactly what was withheld, nothing
+  // estimated. Periods with no paycheck added yet contribute nothing.
   const totalGrossWages = wageEntries.reduce((sum, w) => sum + w.grossPay, 0);
   const totalNetWages = wageEntries.reduce((sum, w) => sum + w.netPay, 0);
   const totalIncome = totalCashTips + totalGrossWages;
-  const takeHome = tax.takeHomeEstimate + totalNetWages;
-  const totalTaxBurden = tax.totalOwed + (totalGrossWages - totalNetWages);
+  // A literal total, not an estimate: the cash you walked out with plus
+  // what actually landed from paychecks (net pay). Card tips aren't added
+  // separately — they're already inside the paycheck.
+  const takeHome = totalCashTips + totalNetWages;
+  const taxWithheld = totalGrossWages - totalNetWages;
 
   const totalHours = shifts.reduce((sum, s) => sum + s.hoursWorked, 0);
   const effectiveRate = totalHours > 0 ? totalTips / totalHours : 0;
@@ -162,8 +157,12 @@ export function Dashboard() {
   // own — each has different tax treatment, which the combined totals don't
   // make visible: cash is the only part you have to self-report, card tips
   // and wages both already flow through payroll withholding.
-  const cardTips = totalTips - totalCashTips;
-  const hasIncomeBreakdown = totalCashTips > 0 || cardTips > 0 || totalGrossWages > 0;
+  const cardTips = sumCardTips(shifts);
+  // Hours logged × each role's rate from Settings — an estimate of the
+  // wage part of the paycheck, since payroll's exact rate can differ.
+  const hourlyTotal = sumHourlyWages(shifts, roles);
+  const hasIncomeBreakdown =
+    totalCashTips > 0 || cardTips > 0 || hourlyTotal > 0 || totalGrossWages > 0;
 
   return (
     <div className="mt-6 space-y-6">
@@ -226,8 +225,9 @@ export function Dashboard() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard
-          label="Take-home estimate"
+          label="Take-home total"
           value={`$${takeHome.toFixed(2)}`}
+          hint="Cash tips + paycheck (after tax)"
         />
         <MetricCard
           label="Effective rate"
@@ -238,11 +238,12 @@ export function Dashboard() {
           label="Total income"
           value={`$${totalIncome.toFixed(2)}`}
           tone="positive"
+          hint="Take-home + tax withheld"
           delta={incomeDelta}
         />
         <MetricCard
-          label="Est. tax owed"
-          value={`$${totalTaxBurden.toFixed(2)}`}
+          label="Tax withheld"
+          value={`$${taxWithheld.toFixed(2)}`}
           tone="negative"
         />
       </div>
@@ -254,7 +255,7 @@ export function Dashboard() {
             How this period&apos;s income is taxed — cash tips are the only
             part you have to report yourself.
           </p>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="rounded-lg bg-muted px-3 py-2.5">
               <p className="text-xs text-muted-foreground">Cash tips</p>
               <p className="mt-0.5 text-lg font-semibold text-foreground">
@@ -271,6 +272,15 @@ export function Dashboard() {
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Routed through payroll
+              </p>
+            </div>
+            <div className="rounded-lg bg-muted px-3 py-2.5">
+              <p className="text-xs text-muted-foreground">Hourly total</p>
+              <p className="mt-0.5 text-lg font-semibold text-foreground">
+                ${hourlyTotal.toFixed(2)}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Hours logged × your role rates
               </p>
             </div>
             <div className="rounded-lg bg-muted px-3 py-2.5">
