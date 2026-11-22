@@ -26,6 +26,15 @@ import { WeekdayBarChart } from "./weekday-bar-chart";
 import { TipsTrendChart } from "./tips-trend-chart";
 import { RecentShiftsTable } from "./recent-shifts-table";
 import { RecentPaychecksTable } from "./recent-paychecks-table";
+import { estimateNextPaycheck } from "@/lib/next-paycheck";
+
+function formatShortDate(iso: string): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+}
 
 const PERIODS: { key: Period; label: string }[] = [
   { key: "week", label: "Week" },
@@ -164,6 +173,10 @@ export function Dashboard() {
   const hasIncomeBreakdown =
     totalCashTips > 0 || cardTips > 0 || hourlyTotal > 0 || totalGrossWages > 0;
 
+  // Always about "now", not the period being viewed — it covers whatever
+  // has been worked since the last logged paycheck.
+  const nextPaycheck = estimateNextPaycheck(allWageEntries, allShifts, roles);
+
   return (
     <div className="mt-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -293,6 +306,44 @@ export function Dashboard() {
               </p>
             </div>
           </div>
+        </div>
+      )}
+
+      {nextPaycheck && (
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="text-sm font-medium text-foreground">Next paycheck (est.)</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            From shifts since {formatShortDate(nextPaycheck.since)}, after your last
+            logged paycheck.
+          </p>
+          {nextPaycheck.shiftCount === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              No shifts logged since then yet.
+            </p>
+          ) : (
+            <>
+              <p className="mt-3 text-2xl font-semibold text-foreground">
+                ${nextPaycheck.net.toFixed(2)}
+                <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                  take-home
+                </span>
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {nextPaycheck.shiftCount} shift{nextPaycheck.shiftCount === 1 ? "" : "s"} ·{" "}
+                {Math.round(nextPaycheck.hours * 100) / 100} hrs
+              </p>
+              <p className="mt-3 text-xs text-muted-foreground">
+                ${nextPaycheck.hourlyWages.toFixed(2)} hourly + $
+                {nextPaycheck.cardTips.toFixed(2)} card tips = $
+                {nextPaycheck.gross.toFixed(2)} gross, minus{" "}
+                {(nextPaycheck.taxRate * 100).toFixed(1)}% tax (average of your last{" "}
+                {nextPaycheck.paychecksSampled === 1
+                  ? "paycheck"
+                  : `${nextPaycheck.paychecksSampled} paychecks`}
+                )
+              </p>
+            </>
+          )}
         </div>
       )}
 
