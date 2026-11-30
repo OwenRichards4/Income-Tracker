@@ -16,7 +16,6 @@ import {
   sumTips,
   sumCashTips,
   sumCardTips,
-  sumHourlyWages,
   averageTipsByWeekdayAndShiftType,
   tipsPerHourTrend,
 } from "@/lib/dashboard";
@@ -167,11 +166,7 @@ export function Dashboard() {
   // make visible: cash is the only part you have to self-report, card tips
   // and wages both already flow through payroll withholding.
   const cardTips = sumCardTips(shifts);
-  // Hours logged × each role's rate from Settings — an estimate of the
-  // wage part of the paycheck, since payroll's exact rate can differ.
-  const hourlyTotal = sumHourlyWages(shifts, roles);
-  const hasIncomeBreakdown =
-    totalCashTips > 0 || cardTips > 0 || hourlyTotal > 0 || totalGrossWages > 0;
+  const hasIncomeBreakdown = totalCashTips > 0 || cardTips > 0 || totalGrossWages > 0;
 
   // Always about "now", not the period being viewed — it covers whatever
   // has been worked since the last logged paycheck.
@@ -268,7 +263,7 @@ export function Dashboard() {
             How this period&apos;s income is taxed — cash tips are the only
             part you have to report yourself.
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-lg bg-muted px-3 py-2.5">
               <p className="text-xs text-muted-foreground">Cash tips</p>
               <p className="mt-0.5 text-lg font-semibold text-foreground">
@@ -288,15 +283,6 @@ export function Dashboard() {
               </p>
             </div>
             <div className="rounded-lg bg-muted px-3 py-2.5">
-              <p className="text-xs text-muted-foreground">Hourly total</p>
-              <p className="mt-0.5 text-lg font-semibold text-foreground">
-                ${hourlyTotal.toFixed(2)}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Hours logged × your role rates
-              </p>
-            </div>
-            <div className="rounded-lg bg-muted px-3 py-2.5">
               <p className="text-xs text-muted-foreground">Paycheck (after tax)</p>
               <p className="mt-0.5 text-lg font-semibold text-foreground">
                 ${totalNetWages.toFixed(2)}
@@ -308,6 +294,23 @@ export function Dashboard() {
           </div>
         </div>
       )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="text-sm font-medium text-foreground">
+            Average tips by day of week
+          </h2>
+          <div className="mt-4">
+            <WeekdayBarChart data={weekdayGroups} />
+          </div>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="text-sm font-medium text-foreground">Tips per hour trend</h2>
+          <div className="mt-4">
+            <TipsTrendChart data={trend} />
+          </div>
+        </div>
+      </div>
 
       {nextPaycheck && (
         <div className="rounded-xl border border-border bg-card p-5">
@@ -346,23 +349,6 @@ export function Dashboard() {
           )}
         </div>
       )}
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h2 className="text-sm font-medium text-foreground">
-            Average tips by day of week
-          </h2>
-          <div className="mt-4">
-            <WeekdayBarChart data={weekdayGroups} />
-          </div>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-5">
-          <h2 className="text-sm font-medium text-foreground">Tips per hour trend</h2>
-          <div className="mt-4">
-            <TipsTrendChart data={trend} />
-          </div>
-        </div>
-      </div>
 
       <div className="rounded-xl border border-border bg-card p-5">
         <h2 className="text-sm font-medium text-foreground">Recent tips</h2>
