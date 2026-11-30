@@ -373,3 +373,97 @@ export function tipsPerHourTrend(
     }))
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
+
+export interface IncomeBucket {
+  key: string;
+  label: string;
+  // Full label for tooltips, e.g. "Nov 2026" or "Nov 3 – Nov 9, 2026".
+  longLabel: string;
+  cashTips: number;
+  cardTips: number;
+  wages: number;
+  total: number;
+  // The bucket includes today, so its total is still growing.
+  inProgress: boolean;
+}
+
+// Total earned per week/month, by the date each shift was worked: all tips
+// (cash + card) plus estimated wages (hours × role rate). Uses shift dates
+// rather than paycheck dates so a period isn't short just because its
+// paycheck hasn't arrived yet — and so nothing is counted twice when a pay
+// period straddles two months.
+//
+// Which buckets depends on the dashboard's period filter, so the chart
+// always compares like with like:
+//   week  → the 8 weeks ending at the viewed week
+//   month → the 6 months ending at the viewed month
+//   year  → each month of the viewed year, up to today
+//   all   → each month from the first shift to today
+export function incomeOverTime(
+  shifts: Shift[],
+  roles: { name: string; baseHourlyRate: number }[],
+  period: Period,
+  viewDateISO: string,
+  todayISO: string,
+  weekStartDay = 1,
+): IncomeBucket[] {
+  const refs: { granularity: "week" | "month"; ref: string }[] = [];
+  if (period === "week") {
+    let ref = viewDateISO;
+    for (let i = 0; i < 8; i++) {
+      refs.unshift({ granularity: "week", ref });
+      ref = advancePeriod("week", ref, -1);
+    }
+  } else if (period === "month") {
+    let ref = viewDateISO;
+    for (let i = 0; i < 6; i++) {
+      refs.unshift({ granularity: "month", ref });
+      ref = advancePeriod("month", ref, -1);
+    }
+  } else {
+    const firstShift = shifts.reduce<string | null>(
+      (min, s) => (min === null || s.date < min ? s.date : min),
+      null,
+    );
+    const startISO =
+      period === "year" ? `${viewDateISO.slice(0, 4)}-01-01` : firstShift ? `${firstShift.slice(0, 7)}-01` : null;
+    const lastISO = period === "year" ? `${viewDateISO.slice(0, 4)}-12-01` : todayISO;
+    if (startISO) {
+      let ref = startISO;
+      while (ref.slice(0, 7) <= lastISO.slice(0, 7) && ref.slice(0, 7) <= todayISO.slice(0, 7)) {
+        refs.push({ granularity: "month", ref });
+        ref = advancePeriod("month", ref, 1);
+      }
+    }
+  }
+
+  const spansYears = period === "all" && refs.length > 0 && refs[0].ref.slice(0, 4) !== todayISO.slice(0, 4);
+
+  return refs.map(({ granularity, ref }) => {
+    const range = getPeriodRange(granularity, ref, weekStartDay);
+    const inRange = filterShiftsByRange(shifts, range);
+    const cashTips = sumCashTips(inRange);
+    const cardTips = sumCardTips(inRange);
+    const wages = sumHourlyWages(inRange, roles);
+    const start = range.start ?? ref;
+    const monthLabel = formatMonthLabel(start);
+    return {
+      key: start,
+      label:
+        granularity === "week"
+          ? formatWeekLabel(start)
+          : spansYears
+            ? `${monthLabel} '${start.slice(2, 4)}`
+            : monthLabel,
+      longLabel:
+        granularity === "week"
+          ? formatRangeLabel("week", range)
+          : `${monthLabel} ${start.slice(0, 4)}`,
+      cashTips,
+      cardTips,
+      wages,
+      total: cashTips + cardTips + wages,
+      inProgress: !!range.end && range.end >= todayISO && (!range.start || range.start <= todayISO),
+    };
+  });
+}
