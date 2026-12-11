@@ -8,6 +8,7 @@
 // silently reusing another year's numbers.
 
 import type { Shift, WageEntry } from "@/lib/local-data";
+import { paycheckDate } from "@/lib/dashboard";
 
 export type FilingStatus = "single" | "mfj" | "mfs" | "hoh";
 
@@ -65,12 +66,6 @@ export function isSupportedTaxYear(year: number): boolean {
 // never reported to an employer (Form 4137).
 export const UNREPORTED_TIPS_FICA_RATE = 0.0765;
 
-// Which tax year a paycheck counts toward: the date it was paid (IRS rule),
-// falling back to the pay period's end for paychecks logged without one.
-export function paycheckTaxDate(entry: WageEntry): string {
-  return entry.payDate ?? entry.periodEnd;
-}
-
 function taxFromBrackets(taxable: number, table: { from: number; rate: number }[]): number {
   let tax = 0;
   for (let i = 0; i < table.length; i++) {
@@ -125,7 +120,7 @@ export function estimateFederal({
 
   const prefix = `${year}-`;
   const yearShifts = shifts.filter((s) => s.date.startsWith(prefix));
-  const yearPaychecks = wageEntries.filter((w) => paycheckTaxDate(w).startsWith(prefix));
+  const yearPaychecks = wageEntries.filter((w) => paycheckDate(w).startsWith(prefix));
 
   const grossWages = yearPaychecks.reduce((sum, w) => sum + w.grossPay, 0);
   const federalWithheld = yearPaychecks.reduce((sum, w) => sum + (w.federalWithheld ?? 0), 0);

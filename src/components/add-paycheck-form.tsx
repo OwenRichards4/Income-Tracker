@@ -67,6 +67,10 @@ export function AddPaycheckForm({ initialEntry }: AddPaycheckFormProps) {
   // "YYYY-MM-DD" strings compare chronologically as plain strings.
   const periodValid =
     periodStart !== "" && periodEnd !== "" && periodEnd >= periodStart;
+  // A check is paid after the work it covers — a pay date before the period
+  // ends is almost always a typo, and would file the check under the wrong
+  // week/month/tax year.
+  const payDateValid = payDate === "" || periodEnd === "" || payDate >= periodEnd;
 
   const showGross = checkAmountValid && withheldValid;
   const grossPay = checkAmountNum + withheldNum;
@@ -76,7 +80,9 @@ export function AddPaycheckForm({ initialEntry }: AddPaycheckFormProps) {
     if (submitting) return;
     setAttempted(true);
     setError(null);
-    if (!checkAmountValid || !withheldValid || !federalValid || !periodValid) return;
+    if (!checkAmountValid || !withheldValid || !federalValid || !periodValid || !payDateValid) {
+      return;
+    }
 
     const payload = {
       periodStart,
@@ -224,6 +230,11 @@ export function AddPaycheckForm({ initialEntry }: AddPaycheckFormProps) {
           onChange={(event) => setPayDate(event.target.value)}
           className={`${inputClass} mt-1.5 min-w-0 max-w-full`}
         />
+        {attempted && !payDateValid && (
+          <p className="mt-1 text-xs text-destructive">
+            Pay date can&apos;t be before the pay period ends.
+          </p>
+        )}
       </div>
 
       <div>

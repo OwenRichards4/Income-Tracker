@@ -3,6 +3,7 @@
 import type { WageEntry } from "@/lib/local-data";
 import { useIsDemoMode } from "@/lib/demo/context";
 import { EntriesTable } from "./entries-table";
+import { paycheckDate } from "@/lib/dashboard";
 
 interface RecentPaychecksTableProps {
   wageEntries: WageEntry[];
@@ -22,7 +23,7 @@ export function RecentPaychecksTable({ wageEntries }: RecentPaychecksTableProps)
     <EntriesTable
       items={wageEntries}
       getKey={(w) => w.id}
-      getSortKey={(w) => w.periodEnd}
+      getSortKey={(w) => paycheckDate(w)}
       getHref={(w) => `${isDemo ? "/demo" : ""}/paychecks/${w.id}/edit`}
       getAriaLabel={(w) =>
         `Edit paycheck entry from ${formatDisplayDate(w.periodStart)} to ${formatDisplayDate(w.periodEnd)}`
@@ -31,7 +32,18 @@ export function RecentPaychecksTable({ wageEntries }: RecentPaychecksTableProps)
       columns={[
         {
           header: "Pay period",
-          render: (w) => `${formatDisplayDate(w.periodStart)} – ${formatDisplayDate(w.periodEnd)}`,
+          // Pay date underneath, since that's what decides which week/month
+          // a paycheck counts toward on the dashboard.
+          render: (w) => (
+            <>
+              {formatDisplayDate(w.periodStart)} – {formatDisplayDate(w.periodEnd)}
+              {w.payDate && (
+                <span className="block text-xs text-muted-foreground">
+                  Paid {formatDisplayDate(w.payDate)}
+                </span>
+              )}
+            </>
+          ),
         },
         {
           header: "Gross pay",

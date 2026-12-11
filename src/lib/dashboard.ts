@@ -188,12 +188,16 @@ export function filterWageEntriesByRange(
   entries: WageEntry[],
   range: DateRange,
 ): WageEntry[] {
-  // A pay period counts if it overlaps the range at all.
-  return entries.filter(
-    (e) =>
-      (!range.start || e.periodEnd >= range.start) &&
-      (!range.end || e.periodStart <= range.end),
-  );
+  // A paycheck counts in the one period it was paid in — never in every
+  // period its pay period overlaps, which double-counted checks spanning
+  // two months/weeks.
+  return entries.filter((e) => isWithinRange(paycheckDate(e), range));
+}
+
+// When a paycheck was received: its pay date, or for paychecks logged
+// before that field existed, the end of its pay period.
+export function paycheckDate(entry: WageEntry): string {
+  return entry.payDate ?? entry.periodEnd;
 }
 
 export function sumTips(shifts: Shift[]): number {
